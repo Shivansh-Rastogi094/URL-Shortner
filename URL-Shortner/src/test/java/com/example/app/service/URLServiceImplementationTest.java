@@ -2,8 +2,6 @@ package com.example.app.service;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
-
-import java.net.URI;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
