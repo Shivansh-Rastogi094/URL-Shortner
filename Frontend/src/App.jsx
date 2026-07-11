@@ -9,7 +9,7 @@ function App() {
   const [copied, setCopied] = useState(false);
   
   // Use VITE_API_URL from .env
-  const apiBaseUrl = import.meta.env.VITE_API_URL || 'http://localhost:8080';
+  const apiBaseUrl = import.meta.env.VITE_API_URL;
 
   // History list from localStorage
   const [history, setHistory] = useState(() => {
@@ -46,7 +46,7 @@ function App() {
 
     setLoading(true);
     try {
-      const response = await fetch(`${apiBaseUrl}/api/shorten`, {
+      const response = await fetch(`${apiBaseUrl}/shorten`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -60,7 +60,7 @@ function App() {
       }
 
       const data = await response.json();
-      const shortUrl = `${apiBaseUrl}/api/${data.shortcode}`;
+      const shortUrl = `${apiBaseUrl}/${data.shortcode}`;
       const resultObj = {
         shortcode: data.shortcode,
         mainUrl: url.trim(),
@@ -90,7 +90,7 @@ function App() {
     setSelectedAnalytics(null);
 
     try {
-      const response = await fetch(`${apiBaseUrl}/api/analytics/${shortcode}`);
+      const response = await fetch(`${apiBaseUrl}/analytics/${shortcode}`);
       if (!response.ok) {
         throw new Error('Analytics not found or backend server error');
       }
