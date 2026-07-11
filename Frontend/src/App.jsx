@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import './App.css';
+import './App.css'; // This now just imports Tailwind directives
 
 function App() {
   const [url, setUrl] = useState('');
@@ -8,8 +8,8 @@ function App() {
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
   
-  // Use VITE_API_URL from .env, fallback to localhost
-  const apiBaseUrl = import.meta.env.VITE_API_URL;
+  // Use VITE_API_URL from .env
+  const apiBaseUrl = import.meta.env.VITE_API_URL || 'http://localhost:8080';
 
   // History list from localStorage
   const [history, setHistory] = useState(() => {
@@ -37,7 +37,6 @@ function App() {
       return;
     }
 
-    // Basic URL validation pattern
     try {
       new URL(url);
     } catch (_) {
@@ -107,180 +106,268 @@ function App() {
     }
   };
 
-  const handleClearHistory = () => {
-    if (window.confirm('Clear all local shortening history?')) {
-      setHistory([]);
-    }
+  const getMaxClicksValue = (statsMap) => {
+    if (!statsMap || Object.keys(statsMap).length === 0) return 1;
+    return Math.max(...Object.values(statsMap));
   };
 
   return (
-    <div className="app-container">
-      {/* Floating Pill Navigation */}
-      <nav className="nav-pill">
-        <div className="brand">
-          <div className="brand-icon"></div>
-          ZipLink
-        </div>
-        <div className="nav-links">
-          <a href="#" className="ghost-link">Updates</a>
-          <a href="#" className="ghost-link">Pricing</a>
-          <button className="cta-button">
-            Sign up <span>→</span>
-          </button>
+    <>
+      {/* TopNavBar */}
+      <nav className="fixed top-4 left-1/2 -translate-x-1/2 w-fit rounded-full px-6 py-2 border border-outline-variant/30 backdrop-blur-md bg-surface-container-lowest/70 shadow-[0_4px_30px_rgba(0,0,0,0.1)] z-50">
+        <div className="flex items-center gap-6">
+          <div className="font-label-md text-on-surface flex items-center gap-1">
+            <span>ZipLink</span>
+          </div>
         </div>
       </nav>
 
-      {/* Hero Section */}
-      <header className="hero-section">
-        <h1 className="hero-title">Make Your Links Shorter.</h1>
-      </header>
-
-      {/* Main Shortener Form */}
-      <div className="content-card">
-        <form onSubmit={handleShorten}>
-          <div className="input-group">
-            <input
-              type="text"
-              placeholder="Paste your long link here..."
-              value={url}
-              onChange={(e) => setUrl(e.target.value)}
-              className="text-input"
-              disabled={loading}
-            />
+      <main className="max-w-[1200px] mx-auto px-margin-mobile md:px-margin-desktop pt-[160px] pb-32">
+        {/* Hero Section */}
+        <section className="flex flex-col items-center text-center gap-8 mb-32">
+          <h1 className="font-headline-xl text-primary max-w-[800px]">
+              Make Your Links Shorter.
+          </h1>
+          
+          <div className="w-full max-w-[600px] flex flex-col gap-4">
+            <form onSubmit={handleShorten} className="relative w-full flex items-center shadow-[0_8px_30px_rgba(0,0,0,0.12)] rounded-lg">
+              <input 
+                className="w-full bg-surface-container border border-outline-variant rounded-lg px-4 py-3 font-body-lg text-on-surface placeholder:text-on-surface-variant focus:border-primary-container focus:ring-1 focus:ring-primary-container outline-none transition-all pr-[140px]" 
+                placeholder="Paste your long link here..." 
+                type="text"
+                value={url}
+                onChange={(e) => setUrl(e.target.value)}
+                disabled={loading}
+              />
+              <button 
+                type="submit"
+                disabled={loading}
+                className="absolute right-[4px] bg-primary-container text-on-primary-fixed font-label-md px-4 py-2 rounded-lg flex items-center gap-2 hover:bg-primary-fixed transition-colors disabled:opacity-70"
+              >
+                  {loading ? 'Shortening...' : 'Shorten URL'} 
+                  {!loading && <span className="material-symbols-outlined text-[16px]">arrow_forward</span>}
+              </button>
+            </form>
+            {error && <div className="text-error text-sm text-left">{error}</div>}
           </div>
-          {error && <div className="error-message" style={{marginBottom: '12px'}}>{error}</div>}
-          <button type="submit" className="cta-button" style={{width: '100%', justifyContent: 'center', padding: '8px 16px'}} disabled={loading}>
-            {loading ? 'Shortening...' : 'Shorten URL'}
-          </button>
-        </form>
 
-        {/* Shorten Success Result */}
-        {shortenedResult && (
-          <div style={{ marginTop: '24px', paddingTop: '24px', borderTop: '1px solid var(--color-hairline)' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <div>
-                <p style={{ fontSize: '12px', color: 'var(--color-graphite)' }}>Your short link:</p>
-                <a href={shortenedResult.shortUrl} target="_blank" rel="noopener noreferrer" style={{ fontSize: '16px', color: 'var(--color-ink)', fontWeight: 600 }}>
-                  {shortenedResult.shortUrl}
-                </a>
+          {/* Success State Card */}
+          {shortenedResult && (
+            <div className="w-full max-w-[600px] bg-surface-container-low border border-outline-variant/50 rounded-[16px] shadow-lg p-4 flex items-center justify-between mt-4">
+              <div className="flex items-center gap-3 overflow-hidden">
+                <div className="w-8 h-8 rounded-full bg-surface-container-high flex shrink-0 items-center justify-center">
+                  <span className="material-symbols-outlined text-[16px] text-primary-container">check</span>
+                </div>
+                <div className="flex flex-col items-start overflow-hidden w-full">
+                  <span className="font-body-md text-on-surface-variant line-through text-sm truncate w-full text-left" title={shortenedResult.mainUrl}>{shortenedResult.mainUrl}</span>
+                  <a href={shortenedResult.shortUrl} target="_blank" rel="noopener noreferrer" className="font-body-lg text-primary-container font-bold hover:underline">
+                    {shortenedResult.shortUrl}
+                  </a>
+                </div>
               </div>
-              <button onClick={() => handleCopy(shortenedResult.shortUrl)} className="cta-button">
+              <button 
+                onClick={() => handleCopy(shortenedResult.shortUrl)}
+                className="bg-surface-container border border-outline-variant/50 text-on-surface font-label-md px-3 py-1.5 rounded-lg hover:bg-surface-container-high transition-colors flex shrink-0 items-center gap-2"
+              >
+                <span className="material-symbols-outlined text-[14px]">
+                  {copied ? 'check' : 'content_copy'}
+                </span> 
                 {copied ? 'Copied' : 'Copy'}
               </button>
             </div>
+          )}
+
+          {/* Global Stats Ticker (Static design placeholder as per HTML) */}
+          <div className="flex items-center gap-6 mt-4 font-mono-sm text-primary-container uppercase tracking-widest bg-surface-container border border-outline-variant/30 rounded-full px-6 py-2 shadow-lg backdrop-blur-sm flex-wrap justify-center">
+            <div className="flex items-center gap-2">
+              <div className="w-2 h-2 rounded-full bg-primary-container animate-pulse"></div>
+                  1,248,392 links shortened today
+              </div>
+            <div className="w-1 h-1 rounded-full bg-outline-variant hidden sm:block"></div>
+            <div className="flex items-center gap-2">
+              <span className="material-symbols-outlined text-[12px]">bolt</span>
+                  89ms average latency
+              </div>
           </div>
-        )}
-      </div>
+        </section>
 
-      <div className="divider"></div>
-
-      {/* History & Analytics Container */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '48px', alignItems: 'center' }}>
-        
-        {/* History List */}
-        {history.length > 0 && (
-          <div className="content-card" style={{ width: '100%' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-              <h2 style={{ fontSize: '16px', fontWeight: 600 }}>Recent Links</h2>
-              <button onClick={handleClearHistory} style={{ background: 'none', border: 'none', color: 'var(--color-graphite)', cursor: 'pointer', fontSize: '12px' }}>
-                Clear All
-              </button>
-            </div>
+        {/* Bento Grid Layout for Features */}
+        {(history.length > 0 || selectedAnalytics) && (
+          <section className="grid grid-cols-1 md:grid-cols-12 gap-6 mb-32">
             
-            <div className="history-list">
-              {history.map((item) => (
-                <div className="history-item" key={item.shortcode}>
-                  <div className="history-links">
-                    <span className="original-link" title={item.mainUrl}>{item.mainUrl}</span>
-                    <a href={item.shortUrl} target="_blank" rel="noopener noreferrer" className="short-link">
-                      {item.shortUrl}
-                    </a>
-                  </div>
-                  <div style={{ display: 'flex', gap: '8px' }}>
-                    <button onClick={() => handleCopy(item.shortUrl)} className="icon-btn" title="Copy">
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-                      </svg>
-                    </button>
-                    <button onClick={() => fetchAnalytics(item.shortcode)} className="icon-btn" title="Analytics">
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <line x1="18" y1="20" x2="18" y2="10"></line>
-                        <line x1="12" y1="20" x2="12" y2="4"></line>
-                        <line x1="6" y1="20" x2="6" y2="14"></line>
-                      </svg>
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Analytics Detailed Panel - Elevated */}
-        {loadingAnalytics && (
-          <div className="elevated-card" style={{ textAlign: 'center' }}>
-            <p>Loading analytics...</p>
-          </div>
-        )}
-
-        {analyticsError && (
-          <div className="elevated-card">
-            <p className="error-message">{analyticsError}</p>
-          </div>
-        )}
-
-        {selectedAnalytics && (
-          <div className="elevated-card">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
-              <div>
-                <h2 style={{ fontSize: '16px', fontWeight: 600 }}>Analytics Dashboard</h2>
-                <p style={{ fontSize: '12px', color: 'var(--color-graphite)' }}>For shortcode: {selectedAnalytics.shortcode}</p>
+            {/* Recent Links */}
+            <div className={`col-span-1 ${selectedAnalytics || loadingAnalytics ? 'md:col-span-8' : 'md:col-span-12'} bg-surface-container-lowest border border-outline-variant/30 rounded-[16px] shadow-lg p-6`}>
+              <div className="flex justify-between items-center mb-6">
+                <h2 className="font-headline-md text-on-surface">Recent Links</h2>
+                {history.length > 0 && (
+                  <button onClick={() => setHistory([])} className="text-on-surface-variant text-sm hover:text-on-surface">Clear All</button>
+                )}
               </div>
-              <button onClick={() => setSelectedAnalytics(null)} className="icon-btn" style={{ border: 'none' }}>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <line x1="18" y1="6" x2="6" y2="18"></line>
-                  <line x1="6" y1="6" x2="18" y2="18"></line>
-                </svg>
-              </button>
-            </div>
-
-            <div className="analytics-grid">
-              <div className="metric-block">
-                <span className="metric-label">Total Clicks</span>
-                <span className="metric-value">{selectedAnalytics.data.totalClicks}</span>
-              </div>
-              <div className="metric-block">
-                <span className="metric-label">Active Days</span>
-                <span className="metric-value">{Object.keys(selectedAnalytics.data.clicksByDate).length}</span>
-              </div>
-              <div className="metric-block">
-                <span className="metric-label">Referrers</span>
-                <span className="metric-value">{Object.keys(selectedAnalytics.data.clicksByReferrer).length}</span>
-              </div>
-            </div>
-            
-            {/* Minimal visual data rep */}
-            <div style={{ marginTop: '32px' }}>
-              <h3 style={{ fontSize: '14px', fontWeight: 500, marginBottom: '16px', borderBottom: '1px solid var(--color-hairline)', paddingBottom: '8px' }}>Referrer Breakdown</h3>
-              {Object.keys(selectedAnalytics.data.clicksByReferrer).length === 0 ? (
-                <p style={{ fontSize: '12px', color: 'var(--color-ash)' }}>No referrer data available.</p>
-              ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                  {Object.entries(selectedAnalytics.data.clicksByReferrer).map(([key, val]) => (
-                    <div key={key} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px' }}>
-                      <span style={{ color: 'var(--color-ink)' }}>{key}</span>
-                      <span style={{ color: 'var(--color-graphite)' }}>{val}</span>
+              <div className="flex flex-col gap-4">
+                {history.map((item) => (
+                  <div key={item.shortcode} className="flex items-center justify-between pb-4 border-b border-outline-variant/20 last:border-0 last:pb-0">
+                    <div className="flex items-center gap-3 overflow-hidden">
+                      <div className="w-8 h-8 rounded-lg bg-surface-container flex items-center justify-center shrink-0">
+                        <span className="material-symbols-outlined text-[16px] text-primary-container">link</span>
+                      </div>
+                      <div className="flex flex-col overflow-hidden">
+                        <span className="font-body-md text-on-surface-variant text-sm truncate max-w-[200px] md:max-w-[300px]" title={item.mainUrl}>
+                          {item.mainUrl}
+                        </span>
+                        <a href={item.shortUrl} target="_blank" rel="noopener noreferrer" className="font-body-md text-on-surface font-medium hover:text-primary-container">
+                          {item.shortUrl}
+                        </a>
+                      </div>
                     </div>
-                  ))}
+                    <div className="flex items-center gap-3 shrink-0">
+                      <button 
+                        onClick={() => handleCopy(item.shortUrl)}
+                        className="text-on-surface-variant hover:text-on-surface transition-colors" title="Copy">
+                        <span className="material-symbols-outlined text-[18px]">content_copy</span>
+                      </button>
+                      <button 
+                        onClick={() => fetchAnalytics(item.shortcode)}
+                        className="text-on-surface-variant hover:text-primary-container transition-colors" title="View Analytics">
+                        <span className="material-symbols-outlined text-[18px]">bar_chart</span>
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Analytics Preview */}
+            {(selectedAnalytics || loadingAnalytics || analyticsError) && (
+              <div className="col-span-1 md:col-span-4 flex flex-col gap-6">
+                <div className="bg-surface-container-lowest border border-outline-variant/30 rounded-[16px] shadow-lg p-6 h-full flex flex-col relative">
+                  
+                  <button onClick={() => { setSelectedAnalytics(null); setAnalyticsError(''); }} className="absolute top-4 right-4 text-on-surface-variant hover:text-on-surface">
+                    <span className="material-symbols-outlined text-[18px]">close</span>
+                  </button>
+
+                  <div className="flex items-center justify-between mb-4 pr-6">
+                    <h3 className="font-body-md text-on-surface-variant text-sm">Link Performance</h3>
+                    <div className="flex items-center gap-2">
+                      <button 
+                        onClick={() => selectedAnalytics && fetchAnalytics(selectedAnalytics.shortcode)}
+                        disabled={loadingAnalytics}
+                        className={`text-on-surface-variant hover:text-primary-container transition-colors flex items-center justify-center ${loadingAnalytics ? 'animate-spin opacity-50' : ''}`}
+                        title="Refresh Analytics"
+                      >
+                        <span className="material-symbols-outlined text-[16px]">refresh</span>
+                      </button>
+                      <span className="px-2 py-1 bg-primary-container/20 text-primary-container border border-primary-container/30 rounded text-[10px] font-bold tracking-wide uppercase">Active</span>
+                    </div>
+                  </div>
+
+                  {loadingAnalytics && (
+                    <div className="flex-grow flex items-center justify-center text-on-surface-variant">Loading...</div>
+                  )}
+
+                  {analyticsError && (
+                    <div className="flex-grow flex items-center justify-center text-error text-sm">{analyticsError}</div>
+                  )}
+
+                  {selectedAnalytics && (
+                    <>
+                      <div className="flex-grow flex flex-col justify-center">
+                        <div className="font-label-md text-on-surface-variant font-normal mb-1">Total Clicks</div>
+                        <div className="font-headline-lg text-primary mb-4">{selectedAnalytics.data.totalClicks}</div>
+                        
+                        {Object.entries(selectedAnalytics.data.clicksByReferrer || {}).slice(0, 3).map(([key, val]) => {
+                          const maxVal = getMaxClicksValue(selectedAnalytics.data.clicksByReferrer);
+                          const percent = Math.round((val / maxVal) * 100);
+                          return (
+                            <div key={key} className="mb-3">
+                              <div className="flex justify-between font-mono-sm text-on-surface-variant text-[11px] mb-1">
+                                <span>{key}</span>
+                                <span>{val}</span>
+                              </div>
+                              <div className="w-full h-1 bg-surface-container rounded-full overflow-hidden">
+                                <div className="h-full bg-primary-container shadow-[0_0_10px_rgba(0,255,194,0.5)]" style={{ width: `${percent}%` }}></div>
+                              </div>
+                            </div>
+                          )
+                        })}
+                      </div>
+                      
+                      <div className="mt-4 pt-4 border-t border-outline-variant/20">
+                        <div className="font-body-md text-on-surface font-medium truncate">{apiBaseUrl}/api/{selectedAnalytics.shortcode}</div>
+                      </div>
+                    </>
+                  )}
                 </div>
-              )}
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* Technical Feature Grid */}
+        <section className="mb-32">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="bg-surface-container-lowest border border-outline-variant/30 rounded-[16px] shadow-lg p-8 hover:-translate-y-1 transition-transform duration-300 flex flex-col gap-4 group">
+              <div className="w-12 h-12 rounded-xl bg-surface-container flex items-center justify-center text-primary-container group-hover:bg-primary-container/10 transition-colors">
+                <span className="material-symbols-outlined text-[24px]">speed</span>
+              </div>
+              <h3 className="font-headline-md text-on-surface text-xl">Redis-Backed Velocity</h3>
+              <p className="font-body-md text-on-surface-variant text-sm leading-relaxed">Lightning fast redirection in under 10ms. Distributed across edge nodes globally to ensure minimal latency for your users.</p>
+            </div>
+            <div className="bg-surface-container-lowest border border-outline-variant/30 rounded-[16px] shadow-lg p-8 hover:-translate-y-1 transition-transform duration-300 flex flex-col gap-4 group">
+              <div className="w-12 h-12 rounded-xl bg-surface-container flex items-center justify-center text-primary-container group-hover:bg-primary-container/10 transition-colors">
+                <span className="material-symbols-outlined text-[24px]">stream</span>
+              </div>
+              <h3 className="font-headline-md text-on-surface text-xl">Real-Time Pulse</h3>
+              <p className="font-body-md text-on-surface-variant text-sm leading-relaxed">Instant click tracking powered by Spring Boot streams. Monitor your link performance and audience engagement as it happens.</p>
+            </div>
+            <div className="bg-surface-container-lowest border border-outline-variant/30 rounded-[16px] shadow-lg p-8 hover:-translate-y-1 transition-transform duration-300 flex flex-col gap-4 group">
+              <div className="w-12 h-12 rounded-xl bg-surface-container flex items-center justify-center text-primary-container group-hover:bg-primary-container/10 transition-colors">
+                <span className="material-symbols-outlined text-[24px]">dns</span>
+              </div>
+              <h3 className="font-headline-md text-on-surface text-xl">Enterprise Core</h3>
+              <p className="font-body-md text-on-surface-variant text-sm leading-relaxed">Robust MySQL persistence with high-availability clustering. Designed to scale infinitely and ensure zero downtime data integrity.</p>
             </div>
           </div>
-        )}
-      </div>
+        </section>
 
-    </div>
+        {/* Developer-First API Block */}
+        <section className="mb-32 flex flex-col items-center">
+          <div className="text-center mb-8">
+            <h2 className="font-headline-lg text-primary tracking-tight mb-4">Developer-First Architecture</h2>
+            <p className="font-body-lg text-on-surface-variant max-w-[600px]">Integrate link shortening directly into your workflows with our robust, low-latency REST API.</p>
+          </div>
+          <div className="w-full max-w-[800px] bg-surface-container-lowest border border-outline-variant/40 rounded-[16px] shadow-2xl overflow-hidden">
+            <div className="flex items-center gap-2 px-4 py-3 bg-surface-container/50 border-b border-outline-variant/20">
+              <div className="w-3 h-3 rounded-full bg-[#ff5f56]"></div>
+              <div className="w-3 h-3 rounded-full bg-[#ffbd2e]"></div>
+              <div className="w-3 h-3 rounded-full bg-[#27c93f]"></div>
+              <span className="ml-2 font-mono-sm text-on-surface-variant/70 tracking-widest uppercase">bash</span>
+            </div>
+            <div className="p-6 overflow-x-auto text-sm leading-relaxed">
+              <pre className="font-mono-sm text-on-surface"><code><span className="text-primary-container">curl</span> <span className="text-secondary">-X</span> POST {apiBaseUrl}/api/shorten \
+  <span className="text-secondary">-H</span> <span className="text-[#a7f3d0]">"Authorization: Bearer zplk_live_xxxxxxxx"</span> \
+  <span className="text-secondary">-H</span> <span className="text-[#a7f3d0]">"Content-Type: application/json"</span> \
+  <span className="text-secondary">-d</span> <span className="text-[#a7f3d0]">'{`{
+    "url": "https://verylongurl.com/example/path/to/resource"
+  }`}'</span></code></pre>
+            </div>
+          </div>
+        </section>
+
+      </main>
+
+      {/* Footer */}
+      <footer className="w-full border-t border-outline-variant/20 bg-transparent py-12">
+        <div className="max-w-[1200px] mx-auto flex justify-between items-center px-margin-mobile md:px-margin-desktop">
+          <div className="font-label-md text-on-surface-variant font-normal">
+              © 2026 ZipLink. All rights reserved.
+          </div>
+          <div className="flex gap-6 font-label-md">
+            <a className="text-on-surface-variant hover:text-primary-container underline opacity-80 hover:opacity-100 transition-all" href="https://github.com/Shivansh-Rastogi094/URL-Shortner">Source Code</a>
+            <p>Made by Shivansh Rastogi</p>
+          </div>
+        </div>
+      </footer>
+    </>
   );
 }
 
