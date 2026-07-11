@@ -19,6 +19,8 @@ import com.example.app.repository.ClickAnalyticsRepo;
 import com.example.app.util.URLUtils;
 import com.example.app.exception.BadRequestException;
 import com.example.app.exception.ResourceNotFoundException;
+import org.springframework.data.redis.core.RedisTemplate;
+import java.util.concurrent.TimeUnit;
 
 import lombok.RequiredArgsConstructor;
 
@@ -30,6 +32,30 @@ public class URLServiceImplementation implements URLService {
 	private final URLRepo urlRepo;
 	private final ClickAnalyticsRepo clickAnalyticsRepo;
 	private final ModelMapper modelMapper;
+	private final RedisTemplate<String, Object> redisTemplate;
+
+	private URLEntity getUrlByShortcode(String shortcode) {
+		String key = "url:" + shortcode;
+		try {
+			Object cached = redisTemplate.opsForValue().get(key);
+			if (cached instanceof URLEntity) {
+				return (URLEntity) cached;
+			}
+		} catch (Exception e) {
+			System.err.println("Redis lookup failed: " + e.getMessage());
+		}
+
+		URLEntity urlEntity = urlRepo.findByShortcode(shortcode)
+				.orElseThrow(() -> new ResourceNotFoundException("Shortcode not found: " + shortcode));
+
+		try {
+			redisTemplate.opsForValue().set(key, urlEntity, 1, TimeUnit.DAYS);
+		} catch (Exception e) {
+			System.err.println("Failed to write to Redis: " + e.getMessage());
+		}
+
+		return urlEntity;
+	}
 
 	@Override
 	public URLResponseDto shortenUrl(URLRequestDto requestDto) {
@@ -58,13 +84,19 @@ public class URLServiceImplementation implements URLService {
 		newurl.setShortcode(shortcode);
 		urlRepo.save(newurl);
 
+		try {
+			String key = "url:" + shortcode;
+			redisTemplate.opsForValue().set(key, newurl, 1, TimeUnit.DAYS);
+		} catch (Exception e) {
+			System.err.println("Failed to write to Redis: " + e.getMessage());
+		}
+
 		return modelMapper.map(newurl, URLResponseDto.class);
 	}
 
 	@Override
 	public URI getRedirectionUri(String shortcode, String ipAddress, String userAgent, String referrer) {
-		URLEntity urlEntity = urlRepo.findByShortcode(shortcode)
-				.orElseThrow(() -> new ResourceNotFoundException("Shortcode not found: " + shortcode));
+		URLEntity urlEntity = getUrlByShortcode(shortcode);
 
 		ClickAnalyticsEntity click = new ClickAnalyticsEntity();
 		click.setUrlEntity(urlEntity);
@@ -80,8 +112,7 @@ public class URLServiceImplementation implements URLService {
 
 	@Override
 	public AnalyticsResponseDto getAnalytics(String shortcode) {
-		URLEntity urlEntity = urlRepo.findByShortcode(shortcode)
-				.orElseThrow(() -> new ResourceNotFoundException("Shortcode not found: " + shortcode));
+		URLEntity urlEntity = getUrlByShortcode(shortcode);
 
 		Long urlId = urlEntity.getId();
 		long totalClicks = clickAnalyticsRepo.countByUrlEntityId(urlId);
