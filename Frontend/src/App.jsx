@@ -343,7 +343,7 @@ function App() {
               <span className="ml-2 font-mono-sm text-on-surface-variant/70 tracking-widest uppercase">bash</span>
             </div>
             <div className="p-6 overflow-x-auto text-sm leading-relaxed">
-              <pre className="font-mono-sm text-on-surface"><code><span className="text-primary-container">curl</span> <span className="text-secondary">-X</span> POST {apiBaseUrl}/api/shorten \
+              <pre className="font-mono-sm text-on-surface"><code><span className="text-primary-container">curl</span> <span className="text-secondary">-X</span> POST {apiBaseUrl}/shorten \
   <span className="text-secondary">-H</span> <span className="text-[#a7f3d0]">"Authorization: Bearer zplk_live_xxxxxxxx"</span> \
   <span className="text-secondary">-H</span> <span className="text-[#a7f3d0]">"Content-Type: application/json"</span> \
   <span className="text-secondary">-d</span> <span className="text-[#a7f3d0]">'{`{
